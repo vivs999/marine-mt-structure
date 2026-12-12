@@ -1,19 +1,22 @@
-"""Per-species out-of-fold habitat accuracy, for the phylogenetic analysis.
+"""Calculate the out-of-fold habitat accuracy of each species, for the phylogenetic analysis.
 
-Reruns the habitat cross-validation of robust_eval.py, with the same cohort,
-classifier and splits: 10 repeats of 5-fold StratifiedGroupKFold on the
-metalbound+esm2 features. Every record is predicted once per repeat by a model
-that never saw its species. A record's accuracy is the fraction of repeats that
-predicted it correctly, and a species' accuracy is the mean over its records.
+This script runs the habitat cross-validation of robust_eval.py again. It uses
+the same cohort, the same classifier and the same splits: 10 repeats of 5-fold
+StratifiedGroupKFold on the metalbound+esm2 features. In each repeat, a model
+that did not see the species of a record predicts that record one time. The
+accuracy of a record is the fraction of repeats with a correct prediction. The
+accuracy of a species is the mean accuracy of its records.
 
-The record-weighted mean of the species accuracies equals the habitat accuracy
-that robust_eval.py reports, because both average the same predictions.
+The mean of the species accuracies, with each species weighted by its number of
+records, is equal to the habitat accuracy from robust_eval.py. The two values
+are equal because both are means of the same predictions.
 
 Usage, from the repository root:
     python3 src/species_level_analysis.py
 
 Output:
-    results/species_level_analysis.csv   (binomial, mean_accuracy, n_records)
+    results/species_level_analysis.csv, with the columns binomial,
+    mean_accuracy and n_records.
 """
 from __future__ import annotations
 

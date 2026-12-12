@@ -1,18 +1,24 @@
 #!/usr/bin/env Rscript
-# Blomberg's K and PGLS phylogenetic signal tests, marine MT cohort.
+# Blomberg's K and PGLS tests of phylogenetic signal, for the marine MT cohort.
 #
-# Tests whether (a) per-species classification accuracy and (b) per-species
-# mean SST show phylogenetic signal, and (c) whether a habitat-type effect
-# on SST survives after controlling for phylogenetic non-independence via
-# PGLS, compared to plain OLS. This tests the habitat-to-temperature
-# relationship only. It does not correct the habitat classifier for ancestry.
+# This script does three tests:
+#   1. Does the classification accuracy of each species show phylogenetic
+#      signal? The script uses Blomberg's K.
+#   2. Does the mean SST of each species show phylogenetic signal? The script
+#      uses Blomberg's K.
+#   3. Is an effect of habitat type on SST still present after PGLS controls
+#      for the phylogenetic non-independence of the species? The script
+#      compares PGLS with plain OLS.
+# The PGLS test examines the habitat-to-temperature relationship only. It does
+# not correct the habitat classifier for ancestry.
 #
 # Inputs:
-#   results/phylogeny/cohort_tree.nwk        (Open Tree of Life induced subtree)
-#   results/phylogeny/ott_id_mapping.csv     (query name -> matched taxon name)
-#   results/species_level_analysis.csv       (per-species accuracy, from robust CV)
-#   data/processed/integrated_v2.csv         (per-record habitat/SST; the marine and
-#                                             diadromous rows form the modelled cohort)
+#   results/phylogeny/cohort_tree.nwk: the induced subtree from Open Tree of Life.
+#   results/phylogeny/ott_id_mapping.csv: the query name and the matched taxon name.
+#   results/species_level_analysis.csv: the accuracy of each species, from the
+#     repeated CV.
+#   data/processed/integrated_v2.csv: the habitat and the SST of each record. The
+#     marine and diadromous rows are the modelled cohort.
 #
 # Output:
 #   results/phylogeny/blombergs_k_results.csv
@@ -30,8 +36,8 @@ suppressPackageStartupMessages({
   library(readr)
 })
 
-# Repository root: the parent of this script's directory when run with
-# Rscript, otherwise the working directory.
+# Find the repository root. With Rscript, the root is the parent of the
+# directory of this script. Otherwise, the root is the working directory.
 script_arg <- grep("^--file=", commandArgs(trailingOnly = FALSE), value = TRUE)
 ROOT <- if (length(script_arg) == 1) {
   normalizePath(file.path(dirname(sub("^--file=", "", script_arg)), ".."))
@@ -46,11 +52,12 @@ mapping <- read_csv("results/phylogeny/ott_id_mapping.csv", show_col_types = FAL
 
 cat(sprintf("Tree: %d tips\n", length(tree$tip.label)))
 
-# OTL tip labels look like "Gadus_morhua_ott123456" — strip the trailing ott id.
+# An OTL tip label has the form "Gadus_morhua_ott123456". Remove the ott id at the end.
 tree$tip.label <- gsub("_ott[0-9]+$", "", tree$tip.label)
 tree$tip.label <- gsub("_", " ", tree$tip.label)
 
-# Map matched_name (OTL's canonical name) back to our query_name (binomial in our data)
+# Change each matched_name, which is the OTL canonical name, to its query_name.
+# The query_name is the binomial in our data.
 name_map <- setNames(mapping$query_name, mapping$matched_name)
 matched_tips <- tree$tip.label %in% names(name_map)
 cat(sprintf("Tips matching our species list: %d / %d\n", sum(matched_tips), length(tree$tip.label)))
@@ -58,19 +65,21 @@ cat(sprintf("Tips matching our species list: %d / %d\n", sum(matched_tips), leng
 tree <- keep.tip(tree, tree$tip.label[matched_tips])
 tree$tip.label <- name_map[tree$tip.label]
 
-# OTL synthetic tree has no branch lengths by default — assign Grafen's
-# branch lengths (rank-based, a standard, defensible substitute when true
-# divergence times aren't available for a mixed, distantly-related cohort).
+# The OTL synthetic tree has no branch lengths by default. Give it Grafen
+# branch lengths, which come from the rank of each node. They are a standard
+# substitute when the true divergence times are not available for a mixed,
+# distantly related cohort.
 if (is.null(tree$edge.length)) {
   cat("No branch lengths in source tree — assigning Grafen's branch lengths\n")
   tree <- compute.brlen(tree, method = "Grafen")
 }
-# Some OTL subtrees have zero-length or negative branches after pruning; force positive.
+# After the script removes tips, some OTL subtrees have branches with a length
+# of zero or less. Make these lengths positive.
 tree$edge.length[tree$edge.length <= 0] <- 1e-6
 
 cat(sprintf("Final tree: %d tips, ultrametric=%s\n", length(tree$tip.label), is.ultrametric(tree)))
 
-# ── Load trait data ──────────────────────────────────────────────────────────
+# ── Load the trait data ──────────────────────────────────────────────────────
 species_acc <- read_csv("results/species_level_analysis.csv", show_col_types = FALSE)
 
 df <- read_csv("data/processed/integrated_v2.csv", show_col_types = FALSE)
@@ -107,8 +116,8 @@ cat("\n=== Blomberg's K ===\n")
 acc_vec <- setNames(traits$mean_accuracy, traits$binomial)
 sst_vec <- setNames(traits$mean_sst, traits$binomial)
 
-# The K p-values come from nsim = 999 tip randomizations. Seed them so that
-# reruns write identical results.
+# The K p-values come from nsim = 999 random permutations of the tips. Set the
+# seed, so that each run writes the same results.
 set.seed(20260906)
 k_acc <- phylosig(tree, acc_vec, method = "K", test = TRUE, nsim = 999)
 k_sst <- phylosig(tree, sst_vec, method = "K", test = TRUE, nsim = 999)
@@ -125,7 +134,7 @@ k_results <- data.frame(
 write_csv(k_results, "results/phylogeny/blombergs_k_results.csv")
 cat("Saved -> results/phylogeny/blombergs_k_results.csv\n")
 
-# ── PGLS vs OLS: does habitat predict SST, controlling for phylogeny? ────────
+# ── PGLS and OLS: does habitat predict SST when phylogeny is controlled? ─────
 cat("\n=== PGLS vs OLS: habitat_mode predicting mean_sst ===\n")
 
 traits <- as.data.frame(traits)

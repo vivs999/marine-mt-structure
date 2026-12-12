@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
 """
-Fetch a phylogenetic tree for the modelled marine MT cohort from Open Tree of
-Life, for Blomberg's K / PGLS phylogenetic signal testing.
+Get a phylogenetic tree for the modelled marine MT cohort from Open Tree of
+Life. The tree is for the Blomberg's K and PGLS tests of phylogenetic signal.
 
-Reads the species list from results/species_level_analysis.csv, so run
-src/species_level_analysis.py first.
+The script reads the species list from results/species_level_analysis.csv.
+Run src/species_level_analysis.py first.
 
 Usage:
   uv run --with requests python3 src/fetch_phylogeny.py
 
 Output:
-  results/phylogeny/cohort_tree.nwk       (induced subtree, Newick format)
-  results/phylogeny/ott_id_mapping.csv    (species name -> OTT id, match quality)
+  results/phylogeny/cohort_tree.nwk: the induced subtree, in Newick format.
+  results/phylogeny/ott_id_mapping.csv: the OTT id and the match quality for
+  each species name.
 """
 
 from __future__ import annotations
@@ -35,7 +36,7 @@ def load_species() -> list[str]:
 
 
 def match_names(names: list[str]) -> dict:
-    """Batch TNRS match; OTL recommends batches of ~250 max."""
+    """Match all names with one TNRS request. OTL recommends a maximum of about 250 names."""
     r = requests.post(f"{OTL_BASE}/tnrs/match_names",
                        json={"names": names, "do_approximate_matching": True},
                        timeout=60)
@@ -86,8 +87,9 @@ def main():
         writer.writerows(mapping_rows)
     print(f"Saved mapping -> {OUT_DIR}/ott_id_mapping.csv")
 
-    # Fetch induced subtree. OTL induced_subtree can drop broken/pruned ids;
-    # retry excluding any ids the API reports as unavailable.
+    # Get the induced subtree. The OTL induced_subtree call can reject the ids
+    # of broken or pruned taxa. If this occurs, remove the ids that the API
+    # reports as unavailable, and try again.
     remaining_ids = list(set(ott_ids))
     for attempt in range(5):
         r = requests.post(f"{OTL_BASE}/tree_of_life/induced_subtree",
@@ -95,8 +97,9 @@ def main():
         if r.status_code == 200:
             break
         body = r.json()
-        # OTL error responses list unavailable ids under "unknown" (dict of id->reason)
-        # or embed them in the message; parse both patterns defensively.
+        # An OTL error response can give the unavailable ids in "unknown", as a
+        # dict of id to reason. It can also give them only in the message.
+        # This script reads the ids from "unknown" only.
         msg = body.get("message", "")
         print(f"  attempt {attempt+1}: {r.status_code} {msg[:200]}")
         unknown = body.get("unknown") or {}
@@ -105,7 +108,7 @@ def main():
             if bad_id in remaining_ids:
                 remaining_ids.remove(bad_id)
         if not unknown:
-            # Can't parse specific bad ids — abort retry loop
+            # The response gives no unavailable ids. Stop with an error.
             r.raise_for_status()
     else:
         raise SystemExit("Failed to fetch induced subtree after 5 attempts")

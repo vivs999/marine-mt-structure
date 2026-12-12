@@ -1,29 +1,33 @@
-"""Repeated stratified group cross-validation. No single hold-out, no lucky draw.
+"""Repeated group cross-validation, stratified for habitat. No single hold-out.
 
-The published design draws one hold-out with GroupShuffleSplit. That is grouped
-by species but not stratified by habitat, so the class balance of the test set
-is luck. Polar lands anywhere between 3 and 14 records depending on the seed.
+The published design uses GroupShuffleSplit to make one hold-out split. That
+split keeps each species in one group, but it does not stratify by habitat. As a
+result, the class balance of the test set is random. The polar class gets from
+3 to 14 test records, and this number changes with the seed.
 
-This evaluates every record instead. For habitat, each repeat runs
-StratifiedGroupKFold, which keeps species intact across folds and balances
-habitat within them. For SST, which is continuous, each repeat runs a shuffled
-GroupKFold, which keeps species intact. Every record is predicted exactly once
-per repeat, from a model that never saw its species. Scores are computed per
-repeat, then summarised across repeats.
+This script predicts every record. For habitat, each repeat uses
+StratifiedGroupKFold. It keeps each species in one fold, and it balances the
+habitat classes in each fold. For SST, which is continuous, each repeat uses a
+shuffled GroupKFold. It keeps each species in one fold. In each repeat, a model
+that did not see the species of a record predicts that record one time. The
+script calculates the scores for each repeat, and then gives a summary of the
+repeats.
 
-Parallelism, and why there is none here beyond `n_jobs=-1`. Spreading the
-independent folds across processes looks attractive, because a single Random
-Forest fit scales poorly at 307 records. It was measured and it is slower.
-Fitting 8 models on the ESM-2 matrix on an M3 takes 3.9 s sequentially with
-`n_jobs=-1`, 3.9 s across 8 threads with `n_jobs=1`, and 6.7 s across 8
-processes with `n_jobs=1`. Pickling a 307 by 2560 matrix to every worker costs
-more than the fits do, and threads add nothing because `n_jobs=-1` already
-saturates the cores. Sequential fitting with `n_jobs=-1` is the fastest option.
+The script does not train the folds in parallel processes. Each model uses all
+of the cores through `n_jobs=-1`. At 307 records, one Random Forest model does
+not become much faster with more cores, so parallel processes can look better.
+A measurement showed that they are slower. On an M3, 8 models on the ESM-2
+matrix train in 3.9 s, one after the other, with `n_jobs=-1`. With `n_jobs=1`,
+the same 8 models train in 3.9 s across 8 threads and in 6.7 s across 8
+processes. It takes more time to send a 307 by 2560 matrix to each process
+than to train the models. Threads do not help, because `n_jobs=-1` already uses
+all of the cores. The fastest option is to train the models one after the other with
+`n_jobs=-1`.
 
-There is no GPU path here. scikit-learn tree ensembles run on the CPU on every
-platform, and the GPU implementations of these models are CUDA-only. The one
-GPU workload in this project is ESM-2 embedding generation, and
-`src/generate_esm2_embeddings.py` already selects CUDA or Metal when present.
+The script has no GPU path. scikit-learn tree ensembles run on the CPU on all
+platforms. The GPU versions of these models need CUDA. In this project, only
+the ESM-2 embeddings use a GPU. `src/generate_esm2_embeddings.py` selects CUDA
+or Metal if one of them is available.
 
 Usage, from the repository root:
     python3 src/robust_eval.py [feature_set]
@@ -57,7 +61,7 @@ N_SPLITS = 5
 
 
 def clf() -> Pipeline:
-    """Matches the configuration in src/train_multitarget.py exactly."""
+    """Make the classifier with the same configuration as src/train_multitarget.py."""
     return Pipeline([
         ("imp", SimpleImputer(strategy="median")),
         ("clf", RandomForestClassifier(
@@ -76,11 +80,11 @@ def reg() -> Pipeline:
 
 
 def _oof(make, X, y, splits, dtype):
-    """Out-of-fold predictions, one array per repeat.
+    """Return the out-of-fold predictions, with one array for each repeat.
 
-    Fits run sequentially. Each model uses every core through `n_jobs=-1`,
-    which measurement showed to be the fastest arrangement. See the module
-    docstring.
+    The models train one after the other. Each model uses all of the cores
+    through `n_jobs=-1`. A measurement showed that this is the fastest method.
+    Refer to the module docstring.
     """
     out = []
     for _, folds in splits:
@@ -110,9 +114,9 @@ def main() -> None:
           f"features={args.features} {X.shape}\n")
 
     y = df["habitat_type"].values
-    # The single hydrothermal_vent record can never be learned or predicted.
-    # Including it drags a 4-class macro F1 down by about 0.21 as a pure
-    # artifact, so it is excluded and the exclusion is reported.
+    # A model cannot learn or predict the single hydrothermal_vent record.
+    # With this record, the 4-class macro F1 decreases by about 0.21, and this
+    # decrease is an artifact. The script excludes the record and reports this.
     keep = pd.notna(y) & (y != "hydrothermal_vent")
     Xc = X[keep].reset_index(drop=True)
     yc, gc = y[keep], groups[keep]
@@ -127,7 +131,7 @@ def main() -> None:
         acc.append(accuracy_score(yc, oof))
         f1s.append(f1_score(yc, oof, average="macro"))
         oofs.append(oof)
-    # Per-class scores pool the out-of-fold predictions of every repeat.
+    # The per-class scores use the out-of-fold predictions of all repeats together.
     classes = sorted(set(yc))
     prec, rec, f1c, _ = precision_recall_fscore_support(
         np.tile(yc, N_REPEATS), np.concatenate(oofs), labels=classes)
