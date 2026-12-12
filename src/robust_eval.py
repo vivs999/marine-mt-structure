@@ -38,7 +38,9 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
 from sklearn.impute import SimpleImputer
-from sklearn.metrics import accuracy_score, f1_score, r2_score
+from sklearn.metrics import (
+    accuracy_score, f1_score, precision_recall_fscore_support, r2_score,
+)
 from sklearn.model_selection import GroupKFold, StratifiedGroupKFold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import LabelEncoder
@@ -118,10 +120,20 @@ def main() -> None:
             n_splits=N_SPLITS, shuffle=True, random_state=rep).split(Xc, yc, groups=gc)))
         for rep in range(N_REPEATS)
     ]
-    acc, f1s = [], []
+    acc, f1s, oofs = [], [], []
     for oof in _oof(clf, Xc, yc, csplits, object):
         acc.append(accuracy_score(yc, oof))
         f1s.append(f1_score(yc, oof, average="macro"))
+        oofs.append(oof)
+    # Per-class scores pool the out-of-fold predictions of every repeat.
+    classes = sorted(set(yc))
+    prec, rec, f1c, _ = precision_recall_fscore_support(
+        np.tile(yc, N_REPEATS), np.concatenate(oofs), labels=classes)
+    per_class = {
+        c: {"precision": float(p), "recall": float(r), "f1": float(f),
+            "n": int((yc == c).sum())}
+        for c, p, r, f in zip(classes, prec, rec, f1c)
+    }
 
     ys = pd.to_numeric(df["sst_mean_c"], errors="coerce").values
     ok = pd.notna(ys)
@@ -145,6 +157,9 @@ def main() -> None:
           "hydrothermal_vent class is excluded.\n")
     summarise("habitat accuracy", acc)
     summarise("habitat macro F1", f1s)
+    for c, s in per_class.items():
+        print(f"  {c:24s} precision={s['precision']:.3f}  recall={s['recall']:.3f}  "
+              f"F1={s['f1']:.3f}  n={s['n']}")
     print()
     summarise("SST Pearson r", r_vals)
     summarise("SST R2", r2_vals)
@@ -163,6 +178,7 @@ def main() -> None:
             "habitat_accuracy_sd": float(np.std(acc)),
             "habitat_f1_macro_mean": float(np.mean(f1s)),
             "habitat_f1_macro_sd": float(np.std(f1s)),
+            "habitat_per_class": per_class,
             "sst_pearson_mean": float(np.mean(r_vals)),
             "sst_pearson_sd": float(np.std(r_vals)),
             "sst_r2_mean": float(np.mean(r2_vals)),
