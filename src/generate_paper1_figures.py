@@ -147,7 +147,7 @@ def fig_pipeline_schematic() -> None:
 
     # Stage 4, evaluation
     box(9.95, 4.05, 2.7, 2.55, "Random Forest",
-        "300 trees\n\n10 repeats of\n5-fold stratified\ngroup CV\n\n"
+        "300 trees\n\n10 repeats of 5-fold\ngroup CV, stratified\nfor habitat only\n\n"
         "species never\nsplit across folds",
         fill="white", bsize=8.2)
     for y, *_ in fb:

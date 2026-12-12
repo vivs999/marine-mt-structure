@@ -70,7 +70,7 @@ tree$tip.label <- name_map[tree$tip.label]
 # substitute when the true divergence times are not available for a mixed,
 # distantly related cohort.
 if (is.null(tree$edge.length)) {
-  cat("No branch lengths in source tree — assigning Grafen's branch lengths\n")
+  cat("The source tree has no branch lengths. The script gives it Grafen branch lengths.\n")
   tree <- compute.brlen(tree, method = "Grafen")
 }
 # After the script removes tips, some OTL subtrees have branches with a length

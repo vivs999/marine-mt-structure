@@ -201,7 +201,7 @@ git clone https://github.com/vivs999/marine-mt-structure.git
 cd marine-mt-structure
 pip install -r requirements.txt
 
-# Headline numbers, repeated stratified group cross-validation:
+# Headline numbers, repeated group cross-validation (stratified for habitat):
 python3 src/robust_eval.py metalbound+esm2
 ```
 
@@ -330,10 +330,10 @@ order.
 
 | Script | Purpose |
 | --- | --- |
-| `robust_eval.py` | Repeated stratified group CV. Produces the headline numbers. |
+| `robust_eval.py` | Repeated group CV, stratified for habitat and shuffled `GroupKFold` for SST. Produces the headline numbers. |
 | `train_multitarget.py` | Single hold-out across all six targets. Produces the per-target artifacts. |
-| `generate_paper1_figures.R` | Build the paper figures from the model outputs. |
-| `generate_paper1_figures.py` | Build the same figures in Python, if you do not have R. |
+| `generate_paper1_figures.R` | Build the paper figures from the model outputs, except the study design figure. |
+| `generate_paper1_figures.py` | Build the study design figure and a PNG of the Zn geometry figure. It then stops with an error at the ablation figure, so use the R script for the other figures. |
 
 **4. Phylogenetic correction**
 
