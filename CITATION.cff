@@ -27,9 +27,11 @@ abstract: >-
   0.526 (SD 0.028). The Zn(2+) geometry added nothing
   measurable over ESM-2 embeddings alone. No signal was
   recovered for salinity, pH, or depth. Phylogenetic
-  generalized least squares reduced the R-squared of habitat
-  on species mean sea surface temperature from 0.399 to 0.095,
+  generalized least squares reduced the R-squared of species
+  mean sea surface temperature on habitat from 0.399 to 0.095,
   and the remaining relationship was significant (p = 0.001).
+  The habitat classifier itself is not corrected for shared
+  ancestry.
 keywords:
   - metallothionein
   - marine biology

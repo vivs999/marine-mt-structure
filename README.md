@@ -86,7 +86,8 @@ the evidence is much weaker than for habitat. Adding Zn geometry leaves r at
 The Zn(2+) geometry in the Boltz predictions is consistent with crystal
 references. The mean Zn-S bond length is 2.351 A, against about 2.33 A in
 crystal structures. The mean S-Zn-S angle is 111.4 degrees, against 109.5
-degrees for an ideal tetrahedron. These values come from 532 structures. They
+degrees for an ideal tetrahedron. These values come from 532 structures, 530 of
+which have an S-Zn-S angle. They
 show that the predictions are chemically plausible. They are not a measurement
 of accuracy against experiment, and the ablation above shows that this
 plausibility did not translate into predictive value.
@@ -111,6 +112,11 @@ squares (OLS) treats species as independent. Phylogenetic generalized least
 squares (PGLS) models their shared ancestry, with Pagel's lambda estimated by
 maximum likelihood.
 
+When a species has as many records in one habitat as in another, the script
+takes the habitat that comes first alphabetically. Three notothenioid species
+have one polar and one open-ocean record each: Histiodraco velifer, Trematomus
+eulepidotus, and Trematomus pennellii. They enter the regression as open_ocean.
+
 | Quantity | Value |
 | --- | --- |
 | OLS R-squared | 0.399 |
@@ -119,8 +125,13 @@ maximum likelihood.
 | Lambda | 0.833 |
 | Species | 139 |
 
-The analysis uses 139 of the 145 modelled species. The other six have no
-matching tip in the tree.
+The analysis uses 139 of the 145 modelled species, the count the script
+prints. Six drop out because the script cannot match them to a tip. Ostrea
+edulis, Batillaria attramentaria, and Alectryonella plicatula are absent from
+the synthetic tree. Gadus morhua, Oikopleura dioica, and Cyprinodon variegatus
+are in the tree, but under tip labels the script does not parse. Two carry a
+homonym note in the label, and the third appears only as an unnamed node,
+because Open Tree marks its taxon as broken.
 
 Blomberg's K measures how strongly a trait follows the tree. K equals 1 when a
 trait varies as Brownian motion along the tree predicts. The p-values come from
@@ -132,7 +143,7 @@ trait varies as Brownian motion along the tree predicts. The p-values come from
 | Per-species classification accuracy | 0.053 | 0.002 |
 
 Shared ancestry accounts for most of the raw relationship. Correcting for it
-cuts the R-squared of habitat on temperature from 0.399 to 0.095. A smaller
+cuts the R-squared of temperature on habitat from 0.399 to 0.095. A smaller
 relationship remains, and it is still significant at p = 0.001. Both traits
 carry significant phylogenetic signal, but K is well below 1 for each. Related
 species resemble each other less than Brownian motion predicts.
@@ -208,8 +219,12 @@ python3 src/robust_eval.py esm2
 ```
 
 To reproduce the phylogenetic correction, run these three steps in order. The
-second fetches the tree from the Open Tree of Life web API and needs a network
-connection. The third needs R, as listed under Requirements.
+second step fetches the tree from the Open Tree of Life web API, needs a
+network connection, and overwrites the committed tree in `results/phylogeny/`.
+The committed tree is the one behind the numbers above. Open Tree publishes new
+synthetic trees over time, so a fresh fetch can return a different tree and
+different numbers. Skip the second step to reproduce the reported results
+exactly. The third step needs R, as listed under Requirements.
 
 ```bash
 python3 src/species_level_analysis.py
