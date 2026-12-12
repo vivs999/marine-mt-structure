@@ -131,7 +131,7 @@ def main() -> None:
     for rep in range(N_REPEATS):
         order = np.random.RandomState(rep).permutation(len(ys_))
         folds = [(order[tr], order[te]) for tr, te in
-                 GroupKFold(n_splits=N_SPLITS).split(
+                 GroupKFold(n_splits=N_SPLITS, shuffle=True, random_state=rep).split(
                      Xs.iloc[order], ys_[order], groups=gs[order])]
         rsplits.append((rep, folds))
     r_vals, r2_vals = [], []
