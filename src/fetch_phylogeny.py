@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""
+Fetch a phylogenetic tree for the modelled marine MT cohort from Open Tree of
+Life, for Blomberg's K / PGLS phylogenetic signal testing.
+
+Reads the species list from results/species_level_analysis.csv, so run
+src/species_level_analysis.py first.
+
+Usage:
+  uv run --with requests python3 src/fetch_phylogeny.py
+
+Output:
+  results/phylogeny/cohort_tree.nwk       (induced subtree, Newick format)
+  results/phylogeny/ott_id_mapping.csv    (species name -> OTT id, match quality)
+"""
+
+from __future__ import annotations
+import csv
+from pathlib import Path
+
+import requests
+
+SPECIES_CSV = Path("results/species_level_analysis.csv")
+OUT_DIR = Path("results/phylogeny")
+OTL_BASE = "https://api.opentreeoflife.org/v3"
+
+
+def load_species() -> list[str]:
+    names = []
+    with open(SPECIES_CSV) as fh:
+        reader = csv.DictReader(fh)
+        for row in reader:
+            names.append(row["binomial"])
+    return names
+
+
+def match_names(names: list[str]) -> dict:
+    """Batch TNRS match; OTL recommends batches of ~250 max."""
+    r = requests.post(f"{OTL_BASE}/tnrs/match_names",
+                       json={"names": names, "do_approximate_matching": True},
+                       timeout=60)
+    r.raise_for_status()
+    return r.json()
+
+
+def main():
+    names = load_species()
+    print(f"Loaded {len(names)} species names")
+
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+
+    match_result = match_names(names)
+    ott_ids = []
+    mapping_rows = []
+    unmatched = []
+
+    for res in match_result.get("results", []):
+        query_name = res["name"]
+        matches = res.get("matches", [])
+        if not matches:
+            unmatched.append(query_name)
+            continue
+        best = matches[0]
+        taxon = best["taxon"]
+        ott_id = taxon["ott_id"]
+        ott_ids.append(ott_id)
+        mapping_rows.append({
+            "query_name": query_name,
+            "matched_name": taxon["name"],
+            "ott_id": ott_id,
+            "is_approximate": best.get("is_approximate_match", False),
+            "rank": taxon.get("rank", ""),
+        })
+
+    for n in match_result.get("unmatched_names", []):
+        if n not in unmatched:
+            unmatched.append(n)
+
+    print(f"Matched: {len(ott_ids)}/{len(names)}")
+    if unmatched:
+        print(f"Unmatched ({len(unmatched)}): {unmatched}")
+
+    with open(OUT_DIR / "ott_id_mapping.csv", "w", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=["query_name", "matched_name", "ott_id", "is_approximate", "rank"])
+        writer.writeheader()
+        writer.writerows(mapping_rows)
+    print(f"Saved mapping -> {OUT_DIR}/ott_id_mapping.csv")
+
+    # Fetch induced subtree. OTL induced_subtree can drop broken/pruned ids;
+    # retry excluding any ids the API reports as unavailable.
+    remaining_ids = list(set(ott_ids))
+    for attempt in range(5):
+        r = requests.post(f"{OTL_BASE}/tree_of_life/induced_subtree",
+                           json={"ott_ids": remaining_ids}, timeout=120)
+        if r.status_code == 200:
+            break
+        body = r.json()
+        # OTL error responses list unavailable ids under "unknown" (dict of id->reason)
+        # or embed them in the message; parse both patterns defensively.
+        msg = body.get("message", "")
+        print(f"  attempt {attempt+1}: {r.status_code} {msg[:200]}")
+        unknown = body.get("unknown") or {}
+        for bad in unknown.keys():
+            bad_id = int(bad.lstrip("ott"))
+            if bad_id in remaining_ids:
+                remaining_ids.remove(bad_id)
+        if not unknown:
+            # Can't parse specific bad ids — abort retry loop
+            r.raise_for_status()
+    else:
+        raise SystemExit("Failed to fetch induced subtree after 5 attempts")
+
+    result = r.json()
+    newick = result["newick"]
+    print(f"Tree covers {len(remaining_ids)} of {len(ott_ids)} matched OTT ids")
+
+    with open(OUT_DIR / "cohort_tree.nwk", "w") as fh:
+        fh.write(newick)
+    print(f"Saved tree -> {OUT_DIR}/cohort_tree.nwk")
+
+
+if __name__ == "__main__":
+    main()
