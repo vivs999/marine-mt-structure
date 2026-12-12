@@ -17,12 +17,19 @@ abstract: >-
   of marine metallothionein proteins carries a recoverable
   signal of the environment that the organism lives in.
   Zn(2+)-bound structures were predicted with Boltz-1 for 535
-  sequences from 272 marine species. Random Forest models
-  trained on Zn(2+) coordination geometry and ESM-2 embeddings
-  classified habitat with 88.9 percent accuracy on held-out
-  species, and predicted sea surface temperature at Pearson r
-  of 0.665. No signal was recovered for salinity, pH, or
-  depth.
+  sequences from 252 species. Random Forest models were
+  evaluated on 307 records from 145 marine and diadromous
+  species by 10 repeats of 5-fold cross-validation grouped by
+  species. Models trained on
+  Zn(2+) coordination geometry and ESM-2 embeddings classified
+  habitat with a mean accuracy of 0.870 (SD 0.011) and
+  predicted sea surface temperature at a mean Pearson r of
+  0.526 (SD 0.028). The Zn(2+) geometry added nothing
+  measurable over ESM-2 embeddings alone. No signal was
+  recovered for salinity, pH, or depth. Phylogenetic
+  generalized least squares reduced the R-squared of habitat
+  on species mean sea surface temperature from 0.399 to 0.095,
+  and the remaining relationship was significant (p = 0.001).
 keywords:
   - metallothionein
   - marine biology

@@ -26,35 +26,42 @@ fold holds a balanced mix of habitat classes. Every record is predicted once per
 repeat by a model that never saw its species. We report the mean across repeats
 with its standard deviation.
 
+Sea surface temperature is continuous, so it cannot be stratified. Its folds
+come from `GroupKFold`, which keeps species whole and is reshuffled in every
+repeat. An earlier version of this README understated the temperature standard
+deviation, because those folds were not reshuffled and every repeat used the
+same split.
+
 | Target | Metric | Value |
 | --- | --- | --- |
 | Habitat | Accuracy | 0.870 (SD 0.011) |
 | Habitat | Macro F1 | 0.844 (SD 0.011) |
-| Sea surface temperature | Pearson r | 0.528 (SD 0.003) |
-| Sea surface temperature | R-squared | 0.264 (SD 0.004) |
+| Sea surface temperature | Pearson r | 0.526 (SD 0.028) |
+| Sea surface temperature | R-squared | 0.258 (SD 0.044) |
 | Dissolved oxygen | Pearson r | see the note below |
 | Salinity, pH, depth | - | No recoverable signal |
 
 Count the recovered signal as one axis, not two. Sea surface temperature and
-dissolved oxygen correlate at Pearson r of -0.939 across the cohort, which
+dissolved oxygen correlate at Pearson r of -0.958 across the cohort, which
 follows from the way oxygen solubility depends on temperature. The dissolved
 oxygen result is the thermal result in different units.
 
-Habitat performance by class, pooled out of fold across all 307 records:
+Habitat performance by class, with the out-of-fold predictions of all 10
+repeats pooled over the 307 records:
 
 | Class | Precision | Recall | F1 | n |
 | --- | --- | --- | --- | --- |
-| coastal_estuarine | 0.87 | 0.97 | 0.91 | 194 |
-| open_ocean | 0.92 | 0.73 | 0.82 | 79 |
-| polar | 0.93 | 0.76 | 0.84 | 34 |
+| coastal_estuarine | 0.86 | 0.95 | 0.90 | 194 |
+| open_ocean | 0.87 | 0.72 | 0.79 | 79 |
+| polar | 0.92 | 0.77 | 0.84 | 34 |
 
 The three feature sets give this ablation:
 
 | Feature set | Accuracy | Macro F1 | SST Pearson r |
 | --- | --- | --- | --- |
-| Apo structural geometry | 0.819 (SD 0.010) | 0.782 (SD 0.010) | 0.460 |
-| ESM-2 embeddings | 0.868 (SD 0.014) | 0.839 (SD 0.014) | 0.526 |
-| Zn(2+) geometry with ESM-2 | 0.870 (SD 0.011) | 0.844 (SD 0.011) | 0.528 |
+| Apo structural geometry | 0.819 (SD 0.010) | 0.782 (SD 0.010) | 0.492 (SD 0.022) |
+| ESM-2 embeddings | 0.868 (SD 0.014) | 0.839 (SD 0.014) | 0.526 (SD 0.026) |
+| Zn(2+) geometry with ESM-2 | 0.870 (SD 0.011) | 0.844 (SD 0.011) | 0.526 (SD 0.028) |
 
 Read that table carefully, because it does not say what an earlier version of
 this README said.
@@ -64,14 +71,17 @@ by 4.9 points and macro F1 by 5.7 points, several times the standard deviation.
 That gain is real.
 
 **Explicit Zn(2+) coordination geometry adds nothing that we can measure.**
-Adding it to ESM-2 moves accuracy by 0.002, macro F1 by 0.005, and SST
-correlation by 0.002, against standard deviations near 0.011. We report this as
-a negative result. Predicting the metal-bound structure did not improve
-ecological prediction over sequence embeddings alone.
+Adding it to ESM-2 moves accuracy by 0.002 and macro F1 by 0.005, against
+standard deviations near 0.011, and it leaves the SST correlation at 0.526. We
+report this as a negative result. Predicting the metal-bound structure did not
+improve ecological prediction over sequence embeddings alone.
 
-The thermal signal behaves the same way. Apo geometry reaches r = 0.460 and
-ESM-2 reaches 0.526, so the embeddings help there too. Adding Zn geometry moves
-it to 0.528, which is again nothing.
+The thermal signal gives a weaker version of the same picture. Apo geometry
+reaches r = 0.492 and ESM-2 reaches 0.526. That gap of 0.034 is less than twice
+the standard deviation of either feature set, 0.022 and 0.026, so this table
+does not clearly separate them. The embeddings may help with temperature, but
+the evidence is much weaker than for habitat. Adding Zn geometry leaves r at
+0.526, which is again nothing.
 
 The Zn(2+) geometry in the Boltz predictions is consistent with crystal
 references. The mean Zn-S bond length is 2.351 A, against about 2.33 A in
@@ -87,6 +97,49 @@ the known biology of MT, which evolved under metal stress and oxidative stress
 rather than under osmotic or acid-base pressure. Note that the pH null is weak
 evidence, because the pH labels barely vary across the cohort.
 
+## Phylogenetic correction
+
+Related species tend to share both a habitat and an ancestor. This section asks
+whether shared ancestry explains the relationship between habitat and sea
+surface temperature.
+
+We took the induced subtree of the cohort's species from Open Tree of Life and
+gave it Grafen branch lengths, because the synthetic tree has none. For each
+species we computed its mean sea surface temperature and its most common
+habitat, then regressed mean temperature on habitat twice. Ordinary least
+squares (OLS) treats species as independent. Phylogenetic generalized least
+squares (PGLS) models their shared ancestry, with Pagel's lambda estimated by
+maximum likelihood.
+
+| Quantity | Value |
+| --- | --- |
+| OLS R-squared | 0.399 |
+| PGLS R-squared | 0.095 |
+| PGLS p | 0.001 |
+| Lambda | 0.833 |
+| Species | 139 |
+
+The analysis uses 139 of the 145 modelled species. The other six have no
+matching tip in the tree.
+
+Blomberg's K measures how strongly a trait follows the tree. K equals 1 when a
+trait varies as Brownian motion along the tree predicts. The p-values come from
+999 random permutations of the trait across the tips (`nsim = 999`).
+
+| Trait | K | p |
+| --- | --- | --- |
+| Mean sea surface temperature | 0.107 | 0.001 |
+| Per-species classification accuracy | 0.053 | 0.002 |
+
+Shared ancestry accounts for most of the raw relationship. Correcting for it
+cuts the R-squared of habitat on temperature from 0.399 to 0.095. A smaller
+relationship remains, and it is still significant at p = 0.001. Both traits
+carry significant phylogenetic signal, but K is well below 1 for each. Related
+species resemble each other less than Brownian motion predicts.
+
+This correction applies to the relationship between habitat and temperature.
+It does not correct the habitat classifier, as the limits below explain.
+
 ## What the results do not show
 
 Read these limits before you cite any number above.
@@ -99,14 +152,18 @@ Read these limits before you cite any number above.
   0.942. The headline moved by 19 points on nothing but the draw. Repeated
   stratified group cross-validation removes that variance, and the standard
   deviation falls from 0.051 to 0.011.
-- **We did not control for phylogeny.** Related species share both a habitat and
-  an ancestor. Keeping species whole across folds stops data leakage. It does not
+- **The phylogenetic correction covers habitat and temperature only.** PGLS
+  tests whether habitat still predicts temperature once shared ancestry is
+  modelled. The habitat classifier's accuracy is not corrected for ancestry.
+  Keeping species whole across folds stops data leakage, but it does not
   separate an environmental signal from a phylogenetic one. Habitat is close to
-  clade-defined in this cohort, so a meaningful share of the accuracy above may
-  reflect taxonomy rather than adaptation.
+  clade-defined in this cohort. The clearest case is the polar class: 33 of its
+  34 records come from notothenioid fish, the species under the Notothenioidei
+  node of the tree. A meaningful share of the accuracy above may reflect
+  taxonomy rather than adaptation.
 - **The classes are unbalanced.** Coastal_estuarine holds 63% of the cohort.
   Read the macro F1 of 0.844 next to the accuracy of 0.870, and note that open
-  ocean recall is 0.73.
+  ocean recall is 0.72.
 - **The cohort is 307 records from 145 species.** That is small. The 95% range
   across repeats is 0.850 to 0.882 for accuracy, and that range describes
   variation between fold assignments, not between studies.
@@ -123,8 +180,8 @@ Read these limits before you cite any number above.
 - **Bio-ORACLE layers are coarse.** They give a climatological mean for a grid
   cell, not a measurement at the point where the specimen was collected. The
   labels describe the species, not the individual.
-- **The pH labels have almost no range.** pH spans 0.521 units across the whole
-  cohort, from 7.75 to 8.27. Read the pH result as a statement about the label,
+- **The pH labels have almost no range.** pH spans 0.476 units across the whole
+  cohort, from 7.75 to 8.22. Read the pH result as a statement about the label,
   not about MT.
 
 ## Quickstart
@@ -148,6 +205,16 @@ To reproduce the ablation, run the two other feature sets:
 ```bash
 python3 src/robust_eval.py structural
 python3 src/robust_eval.py esm2
+```
+
+To reproduce the phylogenetic correction, run these three steps in order. The
+second fetches the tree from the Open Tree of Life web API and needs a network
+connection. The third needs R, as listed under Requirements.
+
+```bash
+python3 src/species_level_analysis.py
+python3 src/fetch_phylogeny.py
+Rscript src/phylogenetic_signal.R
 ```
 
 `src/train_multitarget.py` runs the older single hold-out design across all six
@@ -183,6 +250,10 @@ src/                 Pipeline scripts. Run them from the repository root.
 notebooks/           ESM-2 embedding generation for Colab.
 data/processed/      Canonical inputs for training and figures.
 results/models/      Model metrics for the three feature sets.
+results/robust_eval/ Repeated cross-validation scores behind the headline numbers.
+results/phylogeny/   Open Tree of Life subtree, Blomberg's K, and PGLS results.
+results/species_level_analysis.csv
+                     Per-species out-of-fold habitat accuracy.
 figures/             Paper figures 1 to 6, as PNG and PDF.
 requirements.txt     Python dependencies.
 ```
@@ -247,6 +318,14 @@ order.
 | `generate_paper1_figures.R` | Build the paper figures from the model outputs. |
 | `generate_paper1_figures.py` | Build the same figures in Python, if you do not have R. |
 
+**4. Phylogenetic correction**
+
+| Script | Purpose |
+| --- | --- |
+| `species_level_analysis.py` | Per-species out-of-fold habitat accuracy from the repeated CV. |
+| `fetch_phylogeny.py` | Fetch the cohort's induced subtree from Open Tree of Life. |
+| `phylogenetic_signal.R` | Blomberg's K, and OLS against PGLS for habitat and temperature. |
+
 The other files in `src/` are helper modules. `metadata.py`,
 `uniprot_id_utils.py`, and `uniprot_taxa.py` support the data collection
 stage. `statistical_analysis.py` holds correlation utilities with Bonferroni
@@ -278,6 +357,9 @@ embeddings on your own machine. The notebook in `notebooks/` builds them on
 Colab instead.
 
 Boltz-1 is installed and run separately for the structure prediction stage.
+
+The phylogenetic correction needs R with ape, phytools, caper, nlme, dplyr, and
+readr.
 
 ## Manuscript
 
