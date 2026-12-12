@@ -4,8 +4,8 @@
 # Tests whether (a) per-species classification accuracy and (b) per-species
 # mean SST show phylogenetic signal, and (c) whether a habitat-type effect
 # on SST survives after controlling for phylogenetic non-independence via
-# PGLS, compared to plain OLS. This addresses the notothenioid/polar
-# phylogenetic confound.
+# PGLS, compared to plain OLS. This tests the habitat-to-temperature
+# relationship only. It does not correct the habitat classifier for ancestry.
 #
 # Inputs:
 #   results/phylogeny/cohort_tree.nwk        (Open Tree of Life induced subtree)

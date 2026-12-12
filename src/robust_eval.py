@@ -4,10 +4,12 @@ The published design draws one hold-out with GroupShuffleSplit. That is grouped
 by species but not stratified by habitat, so the class balance of the test set
 is luck. Polar lands anywhere between 3 and 14 records depending on the seed.
 
-This evaluates every record instead. Each repeat runs StratifiedGroupKFold,
-which keeps species intact across folds and balances habitat within them. Every
-record is predicted exactly once per repeat, from a model that never saw its
-species. Scores are computed per repeat, then summarised across repeats.
+This evaluates every record instead. For habitat, each repeat runs
+StratifiedGroupKFold, which keeps species intact across folds and balances
+habitat within them. For SST, which is continuous, each repeat runs a shuffled
+GroupKFold, which keeps species intact. Every record is predicted exactly once
+per repeat, from a model that never saw its species. Scores are computed per
+repeat, then summarised across repeats.
 
 Parallelism, and why there is none here beyond `n_jobs=-1`. Spreading the
 independent folds across processes looks attractive, because a single Random
@@ -23,8 +25,8 @@ platform, and the GPU implementations of these models are CUDA-only. The one
 GPU workload in this project is ESM-2 embedding generation, and
 `src/generate_esm2_embeddings.py` already selects CUDA or Metal when present.
 
-Usage, from inside a corrected workspace:
-    uv run --with ... python3 ../robust_eval.py [feature_set] [--jobs N]
+Usage, from the repository root:
+    python3 src/robust_eval.py [feature_set]
 """
 from __future__ import annotations
 

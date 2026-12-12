@@ -19,12 +19,12 @@ that carry a measured Bio-ORACLE environmental label.
 
 ## What the models show
 
-Every number below comes from repeated stratified group cross-validation. There
-are 10 repeats of 5-fold `StratifiedGroupKFold`. Each fold keeps every species
-whole, so no species is ever in both the training and the test side, and each
-fold holds a balanced mix of habitat classes. Every record is predicted once per
-repeat by a model that never saw its species. We report the mean across repeats
-with its standard deviation.
+Every number below comes from repeated group cross-validation with 10 repeats of
+5 folds. Each fold keeps every species whole, so no species is ever in both the
+training and the test side. For habitat the folds come from
+`StratifiedGroupKFold`, so each fold also holds a balanced mix of habitat
+classes. Every record is predicted once per repeat by a model that never saw
+its species. We report the mean across repeats with its standard deviation.
 
 Sea surface temperature is continuous, so it cannot be stratified. Its folds
 come from `GroupKFold`, which keeps species whole and is reshuffled in every
@@ -67,11 +67,11 @@ Read that table carefully, because it does not say what an earlier version of
 this README said.
 
 ESM-2 embeddings beat apo structural geometry by a wide margin. Accuracy rises
-by 4.9 points and macro F1 by 5.7 points, several times the standard deviation.
+by 5.0 points and macro F1 by 5.7 points, several times the standard deviation.
 That gain is real.
 
 **Explicit Zn(2+) coordination geometry adds nothing that we can measure.**
-Adding it to ESM-2 moves accuracy by 0.002 and macro F1 by 0.005, against
+Adding it to ESM-2 moves accuracy by 0.002 and macro F1 by 0.004, against
 standard deviations near 0.011, and it leaves the SST correlation at 0.526. We
 report this as a negative result. Predicting the metal-bound structure did not
 improve ecological prediction over sequence embeddings alone.
@@ -86,8 +86,8 @@ the evidence is much weaker than for habitat. Adding Zn geometry leaves r at
 The Zn(2+) geometry in the Boltz predictions is consistent with crystal
 references. The mean Zn-S bond length is 2.351 A, against about 2.33 A in
 crystal structures. The mean S-Zn-S angle is 111.4 degrees, against 109.5
-degrees for an ideal tetrahedron. These values come from 532 structures, 530 of
-which have an S-Zn-S angle. They
+degrees for an ideal tetrahedron. These values come from the 530 of the 532
+structures that have both measurements. They
 show that the predictions are chemically plausible. They are not a measurement
 of accuracy against experiment, and the ablation above shows that this
 plausibility did not translate into predictive value.
@@ -139,7 +139,7 @@ trait varies as Brownian motion along the tree predicts. The p-values come from
 
 | Trait | K | p |
 | --- | --- | --- |
-| Mean sea surface temperature | 0.107 | 0.001 |
+| Mean sea surface temperature | 0.107 | ≤ 0.001 |
 | Per-species classification accuracy | 0.053 | 0.002 |
 
 Shared ancestry accounts for most of the raw relationship. Correcting for it
@@ -257,6 +257,11 @@ RColorBrewer, cowplot, scales, reshape2, dplyr, and readr:
 ```bash
 Rscript src/generate_paper1_figures.R
 ```
+
+Figure 1 comes from `src/generate_paper1_figures.py`. Figures 1 and 3 use the
+repeated cross-validation behind the tables above, and Figure 2 shows the
+Zn(2+) geometry. Figures 4 to 6 use the older single hold-out design of
+`train_multitarget.py`, so their values differ from the tables.
 
 ## Repository layout
 

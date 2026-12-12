@@ -223,7 +223,7 @@ if (file.exists(preds_path)) {
     scale_y_discrete(labels = function(x) gsub("_", "\n", x)) +
     labs(
       title    = "Figure 4 - Habitat Classification Confusion Matrix",
-      subtitle = sprintf("RF, metalbound+ESM-2 - test accuracy = %.1f%%  (n=%d)", acc*100, sum(mat)),
+      subtitle = sprintf("RF, metalbound+ESM-2, single hold-out test set - accuracy = %.1f%%  (n=%d)", acc*100, sum(mat)),
       x = "Predicted label", y = "True label"
     ) +
     theme_paper() +
@@ -273,7 +273,7 @@ if (file.exists(sst_path)) {
     coord_fixed(xlim = lim, ylim = lim) +
     labs(
       title    = "Figure 5 - Sea Surface Temperature Prediction",
-      subtitle = "RF, metalbound+ESM-2 (biooracle_sampled rows only)",
+      subtitle = "RF, metalbound+ESM-2, single hold-out test set",
       x = "True SST (°C)", y = "Predicted SST (°C)"
     ) +
     theme_paper() +
@@ -315,6 +315,9 @@ for (i in seq_along(feature_dirs)) {
     )
   }
 }
+n_train <- jsonlite::fromJSON(file.path(
+  RESULTS, "metalbound+esm2", "habitat_type", "random_forest_metrics.json"))$n_train
+
 hm <- bind_rows(hm_rows) |>
   mutate(
     feature = factor(feature, levels = names(feature_dirs)),
@@ -333,7 +336,8 @@ fig6 <- ggplot(hm, aes(x = feature, y = target, fill = value)) +
   scale_color_identity() +
   labs(
     title    = "Figure 6 - Model Performance Across All Targets and Feature Sets",
-    subtitle = "Random Forest, 5-fold CV (n = 349 biooracle-sampled rows)",
+    subtitle = sprintf("Random Forest, 5-fold group CV on the %d training records of the single hold-out split",
+                       n_train),
     x = "Feature set", y = NULL
   ) +
   theme_paper() +
