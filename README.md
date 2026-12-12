@@ -5,11 +5,11 @@ marine animals. MT is a small protein that is rich in cysteine. It binds metal
 ions and takes part in the response of a cell to metal stress and oxidative
 stress.
 
-The study asks one question. Does the structure of an MT protein carry a
-recoverable signal of the environment that the organism lives in?
+The study asks whether the structure of an MT protein carries a recoverable
+signal of the environment that the organism lives in.
 
-To answer it, we predicted Zn(2+)-bound MT structures with Boltz-1 for 535
-sequences from 252 species. We then trained Random Forest models to predict
+We predicted Zn(2+)-bound MT structures with Boltz-1 for 535 sequences from
+252 species. We then trained Random Forest models to predict
 habitat and five environmental variables from three feature sets: apo
 structural geometry, ESM-2 sequence embeddings, and Zn(2+) coordination
 geometry from the Boltz predictions.
@@ -41,10 +41,10 @@ same split.
 | Dissolved oxygen | Pearson r | see the note below |
 | Salinity, pH, depth | - | No recoverable signal |
 
-Count the recovered signal as one axis, not two. Sea surface temperature and
-dissolved oxygen correlate at Pearson r of -0.958 across the cohort, which
-follows from the way oxygen solubility depends on temperature. The dissolved
-oxygen result is the thermal result in different units.
+The temperature and dissolved oxygen results are one recovered signal. Sea
+surface temperature and dissolved oxygen correlate at Pearson r of -0.958
+across the cohort, because oxygen solubility depends on temperature, so the
+dissolved oxygen result is the thermal result in different units.
 
 Habitat performance by class, with the out-of-fold predictions of all 10
 repeats pooled over the 307 records:
@@ -63,14 +63,13 @@ The three feature sets give this ablation:
 | ESM-2 embeddings | 0.868 (SD 0.014) | 0.839 (SD 0.014) | 0.526 (SD 0.026) |
 | Zn(2+) geometry with ESM-2 | 0.870 (SD 0.011) | 0.844 (SD 0.011) | 0.526 (SD 0.028) |
 
-Read that table carefully, because it does not say what an earlier version of
-this README said.
+An earlier version of this README read this table differently.
 
 ESM-2 embeddings beat apo structural geometry by a wide margin. Accuracy rises
-by 5.0 points and macro F1 by 5.7 points, several times the standard deviation.
-That gain is real.
+by 5.0 points and macro F1 by 5.7 points, several times the standard deviation,
+so this gain is real.
 
-**Explicit Zn(2+) coordination geometry adds nothing that we can measure.**
+Explicit Zn(2+) coordination geometry adds nothing that we can measure.
 Adding it to ESM-2 moves accuracy by 0.002 and macro F1 by 0.004, against
 standard deviations near 0.011, and it leaves the SST correlation at 0.526. We
 report this as a negative result. Predicting the metal-bound structure did not
@@ -81,28 +80,28 @@ reaches r = 0.492 and ESM-2 reaches 0.526. That gap of 0.034 is less than twice
 the standard deviation of either feature set, 0.022 and 0.026, so this table
 does not clearly separate them. The embeddings may help with temperature, but
 the evidence is much weaker than for habitat. Adding Zn geometry leaves r at
-0.526, which is again nothing.
+0.526, so it adds nothing here either.
 
 The Zn(2+) geometry in the Boltz predictions is consistent with crystal
 references. The mean Zn-S bond length is 2.351 A, against about 2.33 A in
 crystal structures. The mean S-Zn-S angle is 111.4 degrees, against 109.5
 degrees for an ideal tetrahedron. These values come from the 530 of the 532
-structures that have both measurements. They
-show that the predictions are chemically plausible. They are not a measurement
-of accuracy against experiment, and the ablation above shows that this
-plausibility did not translate into predictive value.
+structures that have both measurements. They show that the predictions are
+chemically plausible. They do not measure accuracy against experiment, and the
+ablation above shows that this plausibility did not translate into predictive
+value.
 
 The environmental signal is selective. It is present for habitat and for the
 thermal axis, and it is absent for salinity, pH, and depth. This pattern matches
 the known biology of MT, which evolved under metal stress and oxidative stress
-rather than under osmotic or acid-base pressure. Note that the pH null is weak
-evidence, because the pH labels barely vary across the cohort.
+rather than under osmotic or acid-base pressure. The pH null is weak evidence,
+because the pH labels barely vary across the cohort.
 
 ## Phylogenetic correction
 
-Related species tend to share both a habitat and an ancestor. This section asks
-whether shared ancestry explains the relationship between habitat and sea
-surface temperature.
+Related species tend to share both a habitat and an ancestor. We tested whether
+shared ancestry explains the relationship between habitat and sea surface
+temperature.
 
 We took the induced subtree of the cohort's species from Open Tree of Life and
 gave it Grafen branch lengths, because the synthetic tree has none. For each
@@ -153,17 +152,15 @@ It does not correct the habitat classifier, as the limits below explain.
 
 ## What the results do not show
 
-Read these limits before you cite any number above.
-
-- **A single hold-out split cannot support these numbers, and we no longer use
-  one.** An earlier version of this work reported 88.9% accuracy from one
+- A single hold-out split cannot support these numbers, and we no longer use
+  one. An earlier version of this work reported 88.9% accuracy from one
   `GroupShuffleSplit` hold-out. That split groups by species but does not
   balance habitat classes. Across seeds its test set ranged from 43 to 81
   records, its polar class from 3 to 14 records, and its accuracy from 0.750 to
-  0.942. The headline moved by 19 points on nothing but the draw. Repeated
+  0.942, so the headline moved by 19 points from the draw alone. Repeated
   stratified group cross-validation removes that variance, and the standard
   deviation falls from 0.051 to 0.011.
-- **The phylogenetic correction covers habitat and temperature only.** PGLS
+- The phylogenetic correction covers habitat and temperature only. PGLS
   tests whether habitat still predicts temperature once shared ancestry is
   modelled. The habitat classifier's accuracy is not corrected for ancestry.
   Keeping species whole across folds stops data leakage, but it does not
@@ -172,26 +169,26 @@ Read these limits before you cite any number above.
   34 records come from notothenioid fish, the species under the Notothenioidei
   node of the tree. A meaningful share of the accuracy above may reflect
   taxonomy rather than adaptation.
-- **The classes are unbalanced.** Coastal_estuarine holds 63% of the cohort.
-  Read the macro F1 of 0.844 next to the accuracy of 0.870, and note that open
-  ocean recall is 0.72.
-- **The cohort is 307 records from 145 species.** That is small. The 95% range
-  across repeats is 0.850 to 0.882 for accuracy, and that range describes
-  variation between fold assignments, not between studies.
-- **One habitat class was dropped.** The dataset holds a single
-  hydrothermal_vent record. One record cannot be trained on or predicted, and
-  carrying it as a fourth class forces its F1 to 0 and lowers a macro average by
-  about 0.21 as an artifact. It is excluded from modelling.
-- **Non-marine organisms were removed.** An earlier cohort included freshwater
+- The classes are unbalanced. Coastal_estuarine holds 63% of the cohort, so
+  read the macro F1 of 0.844 next to the accuracy of 0.870. Open ocean recall
+  is 0.72.
+- The cohort is small, at 307 records from 145 species. The 95% range across
+  repeats is 0.850 to 0.882 for accuracy, and that range describes variation
+  between fold assignments, not between studies.
+- One habitat class was dropped. The dataset holds a single hydrothermal_vent
+  record. One record cannot be trained on or predicted, and carrying it as a
+  fourth class forces its F1 to 0 and lowers a macro average by about 0.21 as
+  an artifact. It is excluded from modelling.
+- Non-marine organisms were removed. An earlier cohort included freshwater
   fishes, a zebra mussel, a land snail, and a green alga, which take Bio-ORACLE
   values from nearby coastal grid cells. The `origin` column records this, and
   the pipeline now keeps only marine and diadromous organisms.
-- **Boltz-1 predictions are not experimental structures.** The geometry checks
+- Boltz-1 predictions are not experimental structures. The geometry checks
   above test plausibility, not accuracy.
-- **Bio-ORACLE layers are coarse.** They give a climatological mean for a grid
+- Bio-ORACLE layers are coarse. They give a climatological mean for a grid
   cell, not a measurement at the point where the specimen was collected. The
   labels describe the species, not the individual.
-- **The pH labels have almost no range.** pH spans 0.476 units across the whole
+- The pH labels have almost no range. pH spans 0.476 units across the whole
   cohort, from 7.75 to 8.22. Read the pH result as a statement about the label,
   not about MT.
 
